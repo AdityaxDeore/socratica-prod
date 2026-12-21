@@ -13,6 +13,9 @@ export default defineConfig(({ mode, command, isPreview }) => {
 	const tutor = mode === 'desktop' && command === 'serve' && !isPreview ? desktopTutorDev() : undefined
 	let onboardingPreview = false
 	return {
+		environments: mode === 'desktop' ? undefined : {
+			client: { build: { rolldownOptions: { input: ['index.html', 'app.html'] } } },
+		},
 		cacheDir: mode === 'desktop' ? 'node_modules/.vite-desktop' : 'node_modules/.vite',
 		resolve: { alias: { '@': fileURLToPath(new URL('./client', import.meta.url)) } },
 		server: {
@@ -20,6 +23,13 @@ export default defineConfig(({ mode, command, isPreview }) => {
 			watch: { ignored: ['**/src-tauri/**'] },
 		},
 		plugins: [
+			mode === 'desktop' && {
+				name: 'desktop-entry',
+				transformIndexHtml: {
+					order: 'pre',
+					handler: () => readFileSync(new URL('./app.html', import.meta.url), 'utf8'),
+				},
+			},
 			{
 				name: 'workspace-loading',
 				configResolved({ env }) {
@@ -28,6 +38,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
 				transformIndexHtml: {
 					order: 'post',
 					handler(html) {
+						if (!html.includes('<!-- workspace-loading.html -->')) return html
 						const styles = readFileSync(new URL('./client/workspace-loading.css', import.meta.url), 'utf8')
 						const markup = readFileSync(new URL('./client/workspace-loading.html', import.meta.url), 'utf8')
 						return html

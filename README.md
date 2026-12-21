@@ -8,7 +8,7 @@ A visual AI tutor with an editable whiteboard. Ask a question, watch the tutor d
 
 *An AWS networking walkthrough on the board, with the explanation beside it.*
 
-[Run locally](#run-locally) · [Build for macOS](#macos) · [License](#license)
+[Run locally](#run-locally) · [Install on macOS](#macos) · [License](#license)
 
 ## Learn on the board
 
@@ -40,9 +40,19 @@ cp .dev.vars.example .dev.vars
 npm run dev
 ```
 
-Open [Socratica on localhost](http://localhost:5173/). You can draw right away. To use the tutor, add an Anthropic, Google, or OpenAI API key to `.dev.vars`, restart the dev server, and select the model in the composer. For the onboarding preview, open [localhost with the onboarding fragment](http://localhost:5173/#onboarding).
+Open the [landing page](http://localhost:5173/) or go directly to [the whiteboard](http://localhost:5173/app) to start drawing. To use the tutor, add an Anthropic, Google, or OpenAI API key to `.dev.vars`, restart the dev server, and select the model in the composer. For the onboarding preview, open [localhost with the onboarding fragment](http://localhost:5173/app#onboarding).
 
 ### macOS
+
+On an Apple silicon Mac, download the [Mac beta](https://github.com/yash-dot-com/socratica-prod/releases/tag/v0.1.0-beta.1) using the `aarch64-fixed.dmg` file. Open the disk image, drag **Socratica.app** into **Applications**, then launch Socratica from there.
+
+This beta uses an ad hoc signature and has not been notarized by Apple. If macOS blocks it, review [Apple’s guidance on opening apps](https://support.apple.com/en-us/102445) or use the local development preview below.
+
+<img src="docs/images/macos-installer.png" width="640" alt="The Socratica disk image in Finder with Socratica.app on the left and the Applications shortcut on the right" />
+
+#### Build for macOS
+
+Desktop mode opens the whiteboard at the root and leaves the web landing page out of the build.
 
 Run `npm run desktop:dev` to try the desktop workspace at [127.0.0.1:17437](http://127.0.0.1:17437/). Use **Local connections** in the composer to configure a provider or connect an installed Codex or Claude Code CLI.
 
