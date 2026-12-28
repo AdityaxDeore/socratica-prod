@@ -1,103 +1,194 @@
-import { useState } from 'react'
+import { DustWord } from './DustWord'
+import { useEffect, useRef, useState, type Ref } from 'react'
 import { createRoot } from 'react-dom/client'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { Download02Icon } from '@hugeicons/core-free-icons'
+import { Capabilities, LessonPreview } from './Capabilities'
 import { ChalkMarks } from './ChalkMarks'
-import icon from './icon.png'
 import './landing.css'
 
-const repository = 'https://github.com/yash-dot-com/socratica-prod'
-const lesson = [
-	{
-		label: 'Question',
-		image: '/post4.jpeg',
-		alt: 'A Kubernetes diagram beside a question about what replaces a deleted Pod and keeps its address stable.',
-	},
-	{
-		label: 'Feedback',
-		image: '/post5.jpeg',
-		alt: 'The tutor explains how a ReplicaSet replaces the Pod and a Service keeps the address stable.',
-	},
-]
+const macDownload = 'https://github.com/yash-dot-com/socratica-prod/releases/download/v0.1.0-beta.1/Socratica_0.1.0_aarch64-fixed.dmg'
 
-function LessonPreview() {
-	const [step, setStep] = useState(0)
-	const { image, alt } = lesson[step]
+function Wordmark() {
+	return <a className="wordmark" href="/" aria-label="Socratica home">Socratica<span>.</span></a>
+}
+
+function DownloadLink({ className }: { className?: string }) {
 	return (
-		<figure className="preview">
-			<ChalkMarks side="trailLeft" />
-			<ChalkMarks side="trailRight" />
-			<a className="workspace" href={image} aria-label="View the lesson screenshot at full size">
-				<img src={image} alt={alt} fetchPriority="high" />
-			</a>
-			<figcaption>
-				<span>How Kubernetes runs an app</span>
-				<div role="group" aria-label="Lesson preview">
-					{lesson.map(({ label }, index) => (
-						<button key={label} aria-pressed={step === index} onClick={() => setStep(index)}>
-							{label}
-						</button>
-					))}
+		<a className={className} href={macDownload}>
+			Download for macOS <HugeiconsIcon icon={Download02Icon} size={16} aria-hidden="true" />
+		</a>
+	)
+}
+
+function SectionLinks() {
+	return (
+		<ul>
+			<li><a href="#showcase">Lesson preview</a></li>
+			<li><a href="#capabilities">Features</a></li>
+			<li><a href="#questions">FAQs</a></li>
+		</ul>
+	)
+}
+
+function Navbar({ floating = false }) {
+	return (
+		<div className="container navbar">
+			<Wordmark />
+			{floating ? (
+				<DownloadLink className="action secondary" />
+			) : (
+				<nav aria-label="Main navigation"><SectionLinks /></nav>
+			)}
+		</div>
+	)
+}
+
+function Headline() {
+	return (
+		<h1 id="landing-title" aria-label="We learn better when we see it, draw it, visualize it, question it, and solve it.">
+			We learn better<br />
+			<DustWord />
+		</h1>
+	)
+}
+
+function Hero({ copyRef }: { copyRef: Ref<HTMLDivElement> }) {
+	return (
+		<section className="hero container" aria-labelledby="landing-title">
+			<div className="hero-stage">
+				<ChalkMarks side="plane" />
+				<ChalkMarks side="axes" />
+				<ChalkMarks side="cone" />
+				<ChalkMarks side="planet" />
+				<ChalkMarks side="pyramid" />
+				<div className="hero-copy" ref={copyRef}>
+					<Headline />
+					<p>Socratica draws with you, works through each step, and helps you understand the why behind it&mdash;all on a shared whiteboard.</p>
+					<DownloadLink className="action primary" />
 				</div>
-			</figcaption>
-		</figure>
+			</div>
+			<LessonPreview />
+		</section>
+	)
+}
+
+const questions = [
+	['What is Socratica?', 'Socratica is an AI that draws, explains, and works through problems with you on a shared whiteboard. Ask a question, sketch an idea, or point to something already on the board.'],
+	['How is it different from asking a chatbot?', 'The board is part of the conversation. Socratica can use your visible work and selected shapes as context, then add or change diagrams and equations on that same canvas. You can draw alongside it and ask about a specific part.'],
+	['Is it only for maths?', 'Maths is a natural starting point, but you can also explore physics concepts, algorithms, software architecture, and other ideas that benefit from a visual explanation. Start with your own question rather than a fixed set of lessons.'],
+	['Can I use my own worksheets?', 'Yes. Attach an image or PDF from the notebook, or start with your own sketch. Ask about the problem you want to understand and add follow-up questions as you work.'],
+	['Can I change what Socratica draws?', 'Yes. The canvas is editable. You can move, draw, and annotate objects yourself, and use the board-change controls to review or undo the tutor’s changes.'],
+	['Where is my work saved?', 'Socratica saves your notebooks locally on your Mac. They don’t sync across devices.'],
+	['How do I install Socratica?', 'You’ll need a Mac with Apple silicon. Download the disk image, open it, and drag Socratica into your Applications folder.'],
+	['Will every explanation be correct?', 'AI can make mistakes in calculations and drawings. Ask to see the reasoning, check the steps, and compare equations with the diagram. Important answers still deserve an independent check.'],
+] as const
+
+function FAQ() {
+	return (
+		<section className="container faq" id="questions" aria-labelledby="faq-title">
+			<h2 id="faq-title">FAQs</h2>
+			<div>
+				{questions.map(([question, answer]) => (
+					<details key={question}>
+						<summary>{question}</summary>
+						<p>{answer}</p>
+					</details>
+				))}
+			</div>
+		</section>
 	)
 }
 
 function LandingPage() {
+	const heroCopy = useRef<HTMLDivElement>(null)
+	const [showNavbar, setShowNavbar] = useState(false)
+
+	useEffect(() => {
+		if (!showNavbar) return
+		const preview = document.querySelector('#showcase > .workspace')
+		const wordmark = document.querySelector<HTMLElement>('.floating-nav .wordmark')
+		if (!preview || !wordmark) return
+
+		const updateContrast = () => {
+			const slide = preview.querySelector('[aria-hidden=false]')
+			const { top, bottom } = (slide ?? preview).getBoundingClientRect()
+			const center = wordmark.offsetTop + wordmark.offsetHeight / 2
+			wordmark.classList.toggle('over-lesson', top <= center && center < bottom)
+		}
+		updateContrast()
+		window.addEventListener('scroll', updateContrast, { passive: true })
+		window.addEventListener('resize', updateContrast)
+		return () => {
+			window.removeEventListener('scroll', updateContrast)
+			window.removeEventListener('resize', updateContrast)
+		}
+	}, [showNavbar])
+
+	useEffect(() => {
+		if (!heroCopy.current) return
+		let lastY = window.scrollY
+		function onScroll() {
+			const y = window.scrollY
+			if (Math.abs(y - lastY) < 10) return
+			setShowNavbar(y > lastY)
+			lastY = y
+		}
+		const observer = new IntersectionObserver(([entry]) => {
+			const pastHero = entry.boundingClientRect.bottom <= 0
+			setShowNavbar(pastHero)
+			lastY = window.scrollY
+			if (pastHero) window.addEventListener('scroll', onScroll, { passive: true })
+			else window.removeEventListener('scroll', onScroll)
+		})
+		observer.observe(heroCopy.current)
+		return () => {
+			observer.disconnect()
+			window.removeEventListener('scroll', onScroll)
+		}
+	}, [])
+
 	return (
 		<>
-			<a className="skip" href="#main">Skip to content</a>
-			<header>
-				<a className="brand" href="/"><img src={icon} width="40" height="40" alt="" />Socratica</a>
-				<nav>
-					<a href="#features">Features</a>
-					<a href="/app">Open whiteboard <span aria-hidden="true">↗</span></a>
-				</nav>
+			<a className="skip" href="#landing-main">Skip to content</a>
+			<div className="sky" aria-hidden="true" />
+			<header id="top">
+				<Navbar />
+				<div className="floating-nav" inert={!showNavbar}>
+					<Navbar floating />
+				</div>
 			</header>
-			<main id="main">
-				<section className="hero" aria-labelledby="hero-title">
-					<div className="landing-intro">
-						<ChalkMarks side="left" />
-						<h1 id="hero-title">Ask a question.<br /><em>Visualize it.</em></h1>
-						<ChalkMarks side="right" />
-					</div>
-					<p>Socratica is an AI tutor that draws on a whiteboard you can edit.</p>
-					<a className="download" href="#mac">
-						<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-							<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
-						</svg>
-						Get the Mac beta
-					</a>
-					<LessonPreview />
-				</section>
-				<section className="chapter" id="features">
-					<h2>Work it out <em>together.</em></h2>
-					<div className="features">
-						<article>
-							<h3>Draw on the same board</h3>
-							<p>Ask for a diagram, move the pieces around, then select a part to ask about it.</p>
-						</article>
-						<article>
-							<h3>Check your understanding</h3>
-							<p>Follow a lesson one step at a time. At a checkpoint, try an answer and get feedback beside the diagram.</p>
-						</article>
-						<article>
-							<h3>Run a simulation</h3>
-							<p>Change the angle of a throw or the length of a pendulum. Scrub through time to see how the motion changes.</p>
-						</article>
-					</div>
-				</section>
-				<section className="chapter mac" id="mac">
-					<img src={icon} width="84" height="84" alt="" />
-					<h2>Socratica <em>for Mac.</em></h2>
-					<p>Beta for Apple silicon. Connect your own API key, Codex CLI, or Claude Code to use the tutor.</p>
-					<a className="download" href={repository + '/releases/download/v0.1.0-beta.1/Socratica_0.1.0_aarch64-fixed.dmg'}>Download for macOS</a>
-					<p className="note">Apple hasn’t notarized this beta, so macOS may block it. <a href={repository + '#macos'}>Installation guide</a></p>
+			<main id="landing-main">
+				<Hero copyRef={heroCopy} />
+				<Capabilities />
+				<FAQ />
+				<section className="container cta" id="download" aria-labelledby="cta-title">
+					<h2 id="cta-title">Bring your next question.</h2>
+					<p>Available exclusively for Macs with Apple silicon.</p>
+					<DownloadLink className="action primary" />
 				</section>
 			</main>
-			<footer>
-				<a className="brand" href="/">Socratica</a>
-				<a href={repository}>GitHub <span aria-hidden="true">↗</span></a>
-			</footer>
+			<div className="footer-scene">
+				<div className="sky" aria-hidden="true" />
+				<footer className="container">
+					<div className="footer-main">
+						<Wordmark />
+						<p>For the joy of <span>figuring it out.
+							<svg viewBox="0 0 112 10" aria-hidden="true">
+								<path d="M2 7 Q56 -2 110 4 Q71 3 39 8" />
+							</svg>
+						</span></p>
+					</div>
+					<ChalkMarks side="footer" />
+					<nav aria-label="Footer navigation">
+						<SectionLinks />
+					</nav>
+					<div className="footer-bottom">
+						<span>AI can make mistakes. Keep asking questions.</span>
+						<span>© {new Date().getFullYear()} Socratica</span>
+					</div>
+				</footer>
+			</div>
 		</>
 	)
 }
