@@ -2,9 +2,10 @@ import { DustWord } from './DustWord'
 import { useEffect, useRef, useState, type Ref } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Download02Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, Download02Icon } from '@hugeicons/core-free-icons'
 import { Capabilities, LessonPreview } from './Capabilities'
 import { ChalkMarks } from './ChalkMarks'
+import appIcon from './icon.png'
 import './landing.css'
 
 const macDownload = 'https://github.com/yash-dot-com/socratica-prod/releases/download/v1.0.0/Socratica_1.0.0_aarch64.dmg'
@@ -13,11 +14,52 @@ function Wordmark() {
 	return <a className="wordmark" href="/" aria-label="Socratica home">Socratica<span>.</span></a>
 }
 
+function showInstallGuide() {
+	document.querySelector<HTMLDialogElement>('#install-guide')?.showModal()
+}
+
 function DownloadLink({ className }: { className?: string }) {
 	return (
-		<a className={className} href={macDownload}>
+		<a className={className} href={macDownload} aria-haspopup="dialog" onClick={showInstallGuide}>
 			Download for macOS <HugeiconsIcon icon={Download02Icon} size={16} aria-hidden="true" />
 		</a>
+	)
+}
+
+function InstallGuide() {
+	const dialog = useRef<HTMLDialogElement>(null)
+	return (
+		<dialog ref={dialog} id="install-guide" aria-labelledby="install-title"
+			onClick={event => {
+				if (event.target === event.currentTarget) dialog.current?.close()
+			}}>
+			<div className="install-content">
+				<div className="install-heading">
+					<img src={appIcon} width="52" height="52" alt="" />
+					<div>
+						<h2 id="install-title">Install Socratica</h2>
+						<p>For Macs with Apple silicon</p>
+					</div>
+					<button aria-label="Close installation guide" onClick={() => dialog.current?.close()}>
+						<HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
+					</button>
+				</div>
+				<ol>
+					<li>Open the <strong>.dmg</strong> file in Downloads.</li>
+					<li>Drag <strong>Socratica</strong> into <strong>Applications</strong>, then open it from there.</li>
+				</ol>
+				<div className="install-help">
+					<h3>If macOS can’t verify Socratica</h3>
+					<p>Apple hasn’t notarized this version. Only continue if you trust the download from <a href="https://github.com/yash-dot-com/socratica-prod/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">our GitHub release</a>.</p>
+					<p>Go to <strong>System Settings → Privacy &amp; Security</strong>. Under <strong>Security</strong>, find Socratica, click <strong>Open Anyway</strong> and confirm. This option stays available for about an hour after you try to open the app.</p>
+					<p>If macOS reports malware or damage, don’t open the app.</p>
+				</div>
+				<div className="install-actions">
+					<a href="https://support.apple.com/en-us/102445" target="_blank" rel="noopener noreferrer">Apple’s safety guide</a>
+					<button className="action primary" onClick={() => dialog.current?.close()}>Got it</button>
+				</div>
+			</div>
+		</dialog>
 	)
 }
 
@@ -80,7 +122,7 @@ const questions = [
 	['Can I use my own worksheets?', 'Yes. Attach an image or PDF from the notebook, or start with your own sketch. Ask about the problem you want to understand and add follow-up questions as you work.'],
 	['Can I change what Socratica draws?', 'Yes. The canvas is editable. You can move, draw, and annotate objects yourself, and use the board-change controls to review or undo the tutor’s changes.'],
 	['Where is my work saved?', 'Socratica saves your notebooks locally on your Mac. They don’t sync across devices.'],
-	['How do I install Socratica?', 'You’ll need a Mac with Apple silicon. Download the disk image, open it, and drag Socratica into your Applications folder.'],
+	['How do I install Socratica?', <>On a Mac with Apple silicon, open the downloaded disk image and drag Socratica into Applications. If macOS can’t verify the app, <button className="install-link" aria-haspopup="dialog" onClick={showInstallGuide}>see the installation guide</button>.</>],
 	['Will every explanation be correct?', 'AI can make mistakes in calculations and drawings. Ask to see the reasoning, check the steps, and compare equations with the diagram. Important answers still deserve an independent check.'],
 ] as const
 
@@ -151,6 +193,7 @@ function LandingPage() {
 	return (
 		<>
 			<a className="skip" href="#landing-main">Skip to content</a>
+			<InstallGuide />
 			<div className="sky" aria-hidden="true" />
 			<header id="top">
 				<Navbar />
