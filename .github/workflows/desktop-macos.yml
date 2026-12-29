@@ -21,7 +21,7 @@ jobs:
       - run: rustup default stable
       - run: npm ci
       - name: Run tests
-        run: node --test tests/
+        run: node --test tests/*.test.mjs
       - name: Build macOS app bundle
         run: npx --yes @tauri-apps/cli@2.12.6 build --config src-tauri/tauri.standalone.conf.json --bundles app --ci -- --locked
       - name: Smoke-check bundled runtime
