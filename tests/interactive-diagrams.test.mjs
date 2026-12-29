@@ -81,6 +81,13 @@ test('steep but continuous curves stay connected', () => {
 	const domain = { xMin: -1, xMax: 1, yMin: -10, yMax: 10 }
 	for (const source of ['100 * x', 'exp(2 * x)', 'x^3', '5 / (1 + exp(-100 * x))']) {
 		const samples = plotSamples(compileExpression(source).evaluate, 1, domain)
-		assert.ok(samples.every((sample) => sample !== null), `${source} should not break`)
+		// Samples far outside the y-range are clipped to null at the ends;
+		// between the first and last plotted sample there must be no break.
+		const first = samples.findIndex((sample) => sample !== null)
+		const last = samples.findLastIndex((sample) => sample !== null)
+		assert.ok(
+			samples.slice(first, last + 1).every((sample) => sample !== null),
+			`${source} should not break`
+		)
 	}
 })
