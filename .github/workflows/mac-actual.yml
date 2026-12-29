@@ -1,0 +1,68 @@
+name: macOS actual working
+on:
+  workflow_dispatch:
+  push:
+    branches: [aditya1/mac-actual-working]
+permissions: { contents: read }
+jobs:
+  app:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with: { node-version: '24.16.0', architecture: arm64, cache: npm }
+      - run: rustup default stable
+      - run: npm ci
+      - name: Tests + external-link unit test
+        run: |
+          date +%s > t0.txt; node --test tests/*.test.mjs
+          cargo test --manifest-path src-tauri/Cargo.toml --locked opens_externally
+      - name: Build app
+        run: npx --yes @tauri-apps/cli@2.12.6 build --config src-tauri/tauri.standalone.conf.json --bundles app --ci -- --locked
+      - name: Fake Claude/Codex in Mac-only locations + discovery via packaged runtime
+        run: |
+          mkdir -p "$HOME/Library/pnpm" "$HOME/.claude/local" shots "$RUNNER_TEMP/soc-data"
+          printf '#!/bin/sh\necho codex-fake >> "$HOME/cli-markers.txt"\necho codex-cli 0.0.0-fake\n' > "$HOME/Library/pnpm/codex"
+          printf '#!/bin/sh\necho claude-fake >> "$HOME/cli-markers.txt"\necho 0.0.0-fake\n' > "$HOME/.claude/local/claude"
+          chmod +x "$HOME/Library/pnpm/codex" "$HOME/.claude/local/claude"
+          APP="src-tauri/target/release/bundle/macos/Socratica.app"
+          plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist" | tee shots/min-version.txt
+          tail -f /dev/null | SOCRATICA_APP_DATA="$RUNNER_TEMP/soc-data" "$APP/Contents/MacOS/socratica-node" "$APP/Contents/Resources/desktop-runtime/desktop-runtime.mjs" "$APP/Contents/MacOS/socratica-workerd" 17499 > shots/runtime.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:17499/ -o shots/page.html && break; sleep 1; done
+          grep -o '<title>[^<]*</title>' shots/page.html
+          curl -sf "http://127.0.0.1:17499/api/local-connections/status?quick=1" | tee shots/discovery.json; echo
+          python3 -c "import json;d=json.load(open('shots/discovery.json'));t=d['localTutors'];assert t['hasCodex'] and t['hasClaude'],t;print('DISCOVERY OK',t)"
+          pkill -f desktop-runtime.mjs || true
+      - name: GUI launch, interact, persistence, relaunch
+        continue-on-error: true
+        run: |
+          APP="src-tauri/target/release/bundle/macos/Socratica.app"
+          open "$APP"; sleep 14; screencapture -x shots/01-launch.png
+          osascript -e 'tell application "System Events" to tell process "Socratica" to set frontmost to true' || true
+          python3 - <<'PY'
+          import subprocess, time
+          def click(x,y):
+              r=subprocess.run(['osascript','-e',f'tell application "System Events" to click at {{{x},{y}}}'],capture_output=True,text=True)
+              print('click',x,y,r.returncode,r.stderr.strip()); time.sleep(1.2)
+          click(192,660)
+          click(300,300)
+          r=subprocess.run(['osascript','-e','tell application "System Events" to keystroke "Mac actual-working test"'],capture_output=True,text=True)
+          print('type',r.returncode,r.stderr.strip()); time.sleep(1)
+          subprocess.run(['osascript','-e','tell application "System Events" to key code 53'])
+          PY
+          sleep 2; screencapture -x shots/02-after-type.png
+          osascript -e 'tell application "Socratica" to quit' || true; sleep 4
+          grep -rIl "socratica:notebooks" "$HOME/Library/WebKit" "$HOME/Library/Application Support/app.socratica.notebook" 2>/dev/null | head > shots/storage-files.txt || true
+          cat shots/storage-files.txt; ls "$HOME/Library/Application Support/app.socratica.notebook" >> shots/storage-files.txt 2>&1 || true
+          open "$APP"; sleep 14; screencapture -x shots/03-relaunch-persistence.png
+          osascript -e 'tell application "System Events" to click at {820,660}' || true; sleep 3
+          screencapture -x shots/04-settings.png
+          osascript -e 'tell application "Socratica" to quit' || true
+          ls -la shots/
+      - name: Duration
+        if: always()
+        run: echo "elapsed $(( $(date +%s) - $(cat t0.txt) ))s" | tee shots/duration.txt; sw_vers | tee shots/macos.txt; uname -m | tee -a shots/macos.txt
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with: { name: mac-actual-shots, path: shots/, if-no-files-found: warn }
