@@ -1,0 +1,53 @@
+name: macOS desktop beta
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24.16.0'
+          architecture: arm64
+          cache: npm
+      - run: rustup default stable
+      - run: npm ci
+      - name: Run tests
+        run: node --test tests/*.test.mjs
+      - name: Rust unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked opens_externally || cargo test --manifest-path src-tauri/Cargo.toml --locked
+      - name: Build macOS app bundle
+        run: npx --yes @tauri-apps/cli@2.12.6 build --config src-tauri/tauri.standalone.conf.json --bundles app --ci -- --locked
+      - name: Smoke-check bundled runtime
+        run: |
+          APP="src-tauri/target/release/bundle/macos/Socratica.app"
+          test -d "$APP"
+          find "$APP/Contents" -maxdepth 3 -type f | sort
+          node scripts/smoke-desktop-runtime.mjs "$APP/Contents/Resources/desktop-runtime" "$APP/Contents/MacOS/socratica-node" "$APP/Contents/MacOS/socratica-workerd"
+      - name: Launch app and screenshot (best effort)
+        continue-on-error: true
+        run: |
+          APP="src-tauri/target/release/bundle/macos/Socratica.app"
+          open "$APP" || true
+          sleep 12
+          screencapture -x macos-gui-screenshot.png || true
+          osascript -e 'tell application "Socratica" to quit' || true
+          ls -la macos-gui-screenshot.png || true
+          plutil -extract LSMinimumSystemVersion raw "$APP/Contents/Info.plist" || true
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: socratica-macos-arm64
+          path: |
+            src-tauri/target/release/bundle/macos/Socratica.app
+            macos-gui-screenshot.png
+          if-no-files-found: warn
+          compression-level: 0
