@@ -1,5 +1,5 @@
 name: macOS actual working
-on: { workflow_dispatch: }
+on: { workflow_dispatch:, push: { branches: [aditya1/mac-actual-working] } }
 permissions: { contents: read }
 jobs:
   app:
