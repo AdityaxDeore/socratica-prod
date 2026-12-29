@@ -17,6 +17,7 @@
     "active": true,
     "targets": ["app"],
     "macOS": {
+      "minimumSystemVersion": "13.5",
       "signingIdentity": "-",
       "entitlements": "entitlements.plist"
     },
