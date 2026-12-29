@@ -7,7 +7,7 @@ import { Capabilities, LessonPreview } from './Capabilities'
 import { ChalkMarks } from './ChalkMarks'
 import './landing.css'
 
-const macDownload = 'https://github.com/yash-dot-com/socratica-prod/releases/download/v0.1.0-beta.1/Socratica_0.1.0_aarch64-fixed.dmg'
+const macDownload = 'https://github.com/yash-dot-com/socratica-prod/releases/download/v1.0.0/Socratica_1.0.0_aarch64.dmg'
 
 function Wordmark() {
 	return <a className="wordmark" href="/" aria-label="Socratica home">Socratica<span>.</span></a>

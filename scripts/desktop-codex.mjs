@@ -40,7 +40,7 @@ export function createDesktopCodex(cwd) {
 			})
 			active = rpc
 			try {
-				await rpc.call('initialize', { clientInfo: { name: 'socratica', title: 'Socratica', version: '0.1.0' }, capabilities: null })
+				await rpc.call('initialize', { clientInfo: { name: 'socratica', title: 'Socratica', version: '1.0.0' }, capabilities: null })
 				rpc.write({ method: 'initialized' })
 				return rpc
 			} catch (error) { rpc.close(); throw error }

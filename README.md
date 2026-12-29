@@ -44,9 +44,9 @@ Open the [landing page](http://localhost:5173/) or go directly to [the whiteboar
 
 ### macOS
 
-On an Apple silicon Mac, download the [Mac beta](https://github.com/yash-dot-com/socratica-prod/releases/tag/v0.1.0-beta.1) using the `aarch64-fixed.dmg` file. Open the disk image, drag **Socratica.app** into **Applications**, then launch Socratica from there.
+On an Apple silicon Mac, download the [Socratica v1.0.0 disk image](https://github.com/yash-dot-com/socratica-prod/releases/download/v1.0.0/Socratica_1.0.0_aarch64.dmg). Open the disk image, drag **Socratica.app** into **Applications**, then launch Socratica from there.
 
-This beta uses an ad hoc signature and has not been notarized by Apple. If macOS blocks it, review [Apple’s guidance on opening apps](https://support.apple.com/en-us/102445) or use the local development preview below.
+This build uses an ad hoc signature and has not been notarized by Apple. If macOS blocks it, review [Apple’s guidance on opening apps](https://support.apple.com/en-us/102445) or use the local development preview below.
 
 <img src="docs/images/macos-installer.png" width="640" alt="The Socratica disk image in Finder with Socratica.app on the left and the Applications shortcut on the right" />
 
