@@ -46,18 +46,20 @@ jobs:
               r=subprocess.run(['osascript','-e',f'tell application "System Events" to click at {{{x},{y}}}'],capture_output=True,text=True)
               print('click',x,y,r.returncode,r.stderr.strip()); time.sleep(1.2)
           click(192,660)
-          click(300,300)
-          r=subprocess.run(['osascript','-e','tell application "System Events" to keystroke "Mac actual-working test"'],capture_output=True,text=True)
+          click(300,560)
+          r=subprocess.run(['osascript','-e','tell application "System Events" to keystroke "Mac test note"'],capture_output=True,text=True)
           print('type',r.returncode,r.stderr.strip()); time.sleep(1)
           subprocess.run(['osascript','-e','tell application "System Events" to key code 53'])
           PY
           sleep 2; screencapture -x shots/02-after-type.png
           osascript -e 'tell application "Socratica" to quit' || true; sleep 4
-          grep -rIl "socratica:notebooks" "$HOME/Library/WebKit" "$HOME/Library/Application Support/app.socratica.notebook" 2>/dev/null | head > shots/storage-files.txt || true
-          cat shots/storage-files.txt; ls "$HOME/Library/Application Support/app.socratica.notebook" >> shots/storage-files.txt 2>&1 || true
+          { grep -rIl "socratica" "$HOME/Library/WebKit" "$HOME/Library/Containers" "$HOME/Library/Application Support" 2>/dev/null | grep -i socratica | head -20; ls -la "$HOME/Library/Application Support/app.socratica.notebook" 2>&1; find "$HOME/Library" -maxdepth 4 -iname "*socratica*" 2>/dev/null | head -30; } > shots/storage-files.txt || true
+          cat shots/storage-files.txt
           open "$APP"; sleep 14; screencapture -x shots/03-relaunch-persistence.png
-          osascript -e 'tell application "System Events" to click at {820,660}' || true; sleep 3
+          osascript -e 'tell application "System Events" to click at {815,660}' || true; sleep 3
           screencapture -x shots/04-settings.png
+          osascript -e 'tell application "System Events" to get name of every process whose background only is false' > shots/processes.txt || true
+          cat shots/processes.txt
           osascript -e 'tell application "Socratica" to quit' || true
           ls -la shots/
       - name: Duration
