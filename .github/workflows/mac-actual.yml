@@ -31,7 +31,7 @@ jobs:
           tail -f /dev/null | SOCRATICA_APP_DATA="$RUNNER_TEMP/soc-data" "$APP/Contents/MacOS/socratica-node" "$APP/Contents/Resources/desktop-runtime/desktop-runtime.mjs" "$APP/Contents/MacOS/socratica-workerd" 17499 > shots/runtime.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:17499/ -o shots/page.html && break; sleep 1; done
           grep -o '<title>[^<]*</title>' shots/page.html
-          curl -sf "http://127.0.0.1:17499/api/local-connections/status?quick=1" | tee shots/discovery.json; echo
+          curl -sf -H "x-socratica-local: 1" "http://127.0.0.1:17499/api/local-connections/status?quick=1" | tee shots/discovery.json; echo
           python3 -c "import json;d=json.load(open('shots/discovery.json'));t=d['localTutors'];assert t['hasCodex'] and t['hasClaude'],t;print('DISCOVERY OK',t)"
           pkill -f desktop-runtime.mjs || true
       - name: GUI launch, interact, persistence, relaunch
