@@ -22,6 +22,13 @@ const LAUNCH_HTML: &str = include_str!("launch.html");
 const WORKSPACE_LOADING_HTML: &str = include_str!("../../client/workspace-loading.html");
 const WORKSPACE_LOADING_CSS: &str = include_str!("../../client/workspace-loading.css");
 
+fn opens_externally(url: &tauri::Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
+        && url.host_str().is_some()
+        && url.username().is_empty()
+        && url.password().is_none()
+}
+
 fn launch_page(failed: bool) -> String {
     let content = if failed {
         "<main class=\"launch-error\" role=\"alert\"><p>Could not open the workspace. Quit other copies of Socratica or its development server, then reopen the app.</p></main>"
@@ -120,12 +127,12 @@ fn main() {
             let unavailable = "socratica-start://localhost/unavailable".parse::<tauri::Url>()?;
             let window = WebviewWindowBuilder::from_config(app, &startup)?
                 .on_new_window(|url, _features| {
-                    if cfg!(target_os = "macos") && url.as_str() == "https://www.tldraw.com/" {
+                    if cfg!(target_os = "macos") && opens_externally(&url) {
                         thread::spawn(move || {
                             if let Err(error) =
                                 Command::new("/usr/bin/open").arg(url.as_str()).status()
                             {
-                                eprintln!("Socratica could not open tldraw: {error}");
+                                eprintln!("Socratica could not open link: {error}");
                             }
                         });
                     }
@@ -173,4 +180,19 @@ fn main() {
                 }
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::opens_externally;
+
+    #[test]
+    fn external_links_allow_only_plain_http_urls() {
+        for allowed in ["https://www.tldraw.com/", "https://console.anthropic.com/settings/keys", "http://example.com/page"] {
+            assert!(opens_externally(&allowed.parse().unwrap()), "{allowed}");
+        }
+        for blocked in ["file:///System/Applications/Calculator.app", "javascript:alert(1)", "x-apple.systempreferences:", "https://user:pass@example.com/"] {
+            assert!(!opens_externally(&blocked.parse().unwrap()), "{blocked}");
+        }
+    }
 }
