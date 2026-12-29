@@ -18,7 +18,10 @@ export function providerSpeechError(frame: any): SpeechServiceError {
 	const rawStatus = Number(data?.status_code ?? data?.status ?? frame?.status)
 	const status = Number.isFinite(rawStatus) && rawStatus >= 100 ? rawStatus : undefined
 	const id = data?.request_id ?? data?.requestId ?? frame?.request_id
-	const permanent = (status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429)
-		|| /invalid|validation|unauthori[sz]ed|forbidden|api.key|quota|credits?|speaker|unsupported|character.limit/i.test(`${code} ${message}`)
+	// An explicit 408/429 is transient even when the provider words it as a quota or
+	// credits limit; the keyword check must not override the status.
+	const transient = status === 408 || status === 429
+	const permanent = !transient && ((status !== undefined && status >= 400 && status < 500)
+		|| /invalid|validation|unauthori[sz]ed|forbidden|api.key|quota|credits?|speaker|unsupported|character.limit/i.test(`${code} ${message}`))
 	return new SpeechServiceError(message, code, !permanent, typeof id === 'string' ? id.slice(0, 150) : undefined, status)
 }
