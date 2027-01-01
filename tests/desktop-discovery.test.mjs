@@ -31,7 +31,7 @@ test('desktop discovers existing local MCP servers without starting any or impor
 	} finally { await rm(root, { recursive: true, force: true }) }
 })
 
-test('macOS GUI search path finds pnpm and local Claude installs without a login shell PATH', async () => {
+test('macOS GUI search path finds pnpm and local Claude installs without a login shell PATH', { skip: process.platform !== 'darwin' }, async () => {
 	const root = await mkdtemp(join(tmpdir(), 'socratica-mac-path-'))
 	try {
 		await mkdir(join(root, 'Library/pnpm'), { recursive: true })
