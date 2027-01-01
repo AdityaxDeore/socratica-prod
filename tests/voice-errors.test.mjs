@@ -17,7 +17,6 @@ test('429 rate limits stay retryable even when worded as quota or credits', () =
 	for (const frame of [
 		{ status: 429, message: 'Quota exceeded for this minute. Try again shortly.' },
 		{ data: { status_code: 429, code: 'QUOTA_EXCEEDED', message: 'Rate limit reached' } },
-		{ status: 429, code: 'insufficient_credits', message: 'Credits exhausted for this window' },
 		{ status: 408, message: 'Request timed out against the quota window' },
 	]) {
 		const error = providerSpeechError(frame)
@@ -28,6 +27,7 @@ test('429 rate limits stay retryable even when worded as quota or credits', () =
 
 test('permanent provider errors stay non-retryable', () => {
 	for (const frame of [
+		{ status: 429, code: 'insufficient_credits', message: 'Account credits exhausted. Add credits to continue.' },
 		{ status: 401, message: 'Unauthorized' },
 		{ status: 403, message: 'Quota exceeded for this account' },
 		{ status: 400, message: 'Invalid speaker for this language' },
